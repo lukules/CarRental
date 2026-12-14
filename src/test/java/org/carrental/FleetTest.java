@@ -38,6 +38,20 @@ public class FleetTest {
     }
 
     @Test
+    void shouldRejectNullCount() {
+        Map<CarType, Integer> source = new HashMap<>();
+        source.put(CarType.SUV, null);
+        assertThrows(NullPointerException.class, () -> new Fleet(source));
+    }
+
+    @Test
+    void shouldRejectNullCarType() {
+        Map<CarType, Integer> source = new HashMap<>();
+        source.put(null, 3);
+        assertThrows(NullPointerException.class, () -> new Fleet(source));
+    }
+
+    @Test
     void shouldNotChangeWhenSourceMapIsModified() {
         Map<CarType, Integer> source = new HashMap<>();
         source.put(CarType.SUV, 2);
