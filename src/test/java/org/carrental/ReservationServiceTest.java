@@ -96,10 +96,25 @@ public class ReservationServiceTest {
         ReservationService service = serviceWith(Map.of(CarType.SUV, 1));
 
         ReservationResult first = service.reserve(CarType.SUV, dec(10, 12), 2);
-        ReservationResult second = service.reserve(CarType.SUV, dec(12, 11), 2); 
+        ReservationResult second = service.reserve(CarType.SUV, dec(12, 11), 2);
 
         assertEquals(ReservationStatus.CONFIRMED, first.getStatus());
         assertEquals(ReservationStatus.REJECTED, second.getStatus());
     }
+
+    @Test
+    void shouldAllowReservationAfterRejectedOne() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 1));
+
+        ReservationResult a = service.reserve(CarType.SUV, dec(10, 12), 2);
+        ReservationResult b = service.reserve(CarType.SUV, dec(11, 12), 3);
+        ReservationResult c = service.reserve(CarType.SUV, dec(12, 12), 2);
+
+        assertEquals(ReservationStatus.CONFIRMED, a.getStatus());
+        assertEquals(ReservationStatus.REJECTED, b.getStatus());
+        assertEquals(ReservationStatus.CONFIRMED, c.getStatus());
+    }
+
+
 
 }
