@@ -80,4 +80,15 @@ public class ReservationServiceTest {
         assertEquals(ReservationStatus.CONFIRMED, service.reserve(CarType.SEDAN, start, 2).getStatus());
     }
 
+    @Test
+    void shouldAllowBackToBackResevations() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 1));
+
+        ReservationResult first = service.reserve(CarType.SUV, dec(10, 12), 2);
+        ReservationResult second = service.reserve(CarType.SUV, dec(12, 12), 2);
+
+        assertEquals(ReservationStatus.CONFIRMED, first.getStatus());
+        assertEquals(ReservationStatus.CONFIRMED, second.getStatus());
+    }
+
 }
