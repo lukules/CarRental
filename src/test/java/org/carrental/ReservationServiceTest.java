@@ -139,6 +139,64 @@ public class ReservationServiceTest {
         assertEquals(ReservationStatus.CONFIRMED, c6.getStatus());
     }
 
+    @Test
+    void shouldRejectOnlyCandidatesOverlappingAnyExistingReservation() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 1));
+
+        ReservationResult existingA = service.reserve(CarType.SUV, dec(3, 12), 1); // 3-4
+        ReservationResult existingB = service.reserve(CarType.SUV, dec(7, 12), 1); // 7-8
+
+        ReservationResult c1 = service.reserve(CarType.SUV, dec(1, 12), 9); // 1-10 NA
+        ReservationResult c2 = service.reserve(CarType.SUV, dec(1, 12), 4); // 1-5  NA
+        ReservationResult c3 = service.reserve(CarType.SUV, dec(5, 12), 4); // 5-9  NA
+
+        ReservationResult c4 = service.reserve(CarType.SUV, dec(1, 12), 1); // 1-2  A
+        ReservationResult c5 = service.reserve(CarType.SUV, dec(5, 12), 1); // 5-6  A
+        ReservationResult c6 = service.reserve(CarType.SUV, dec(9, 12), 1); // 9-10 A
+
+        assertAll(
+                () -> assertEquals(ReservationStatus.CONFIRMED, existingA.getStatus()),
+                () -> assertEquals(ReservationStatus.CONFIRMED, existingB.getStatus()),
+                () -> assertEquals(ReservationStatus.REJECTED,  c1.getStatus()),
+                () -> assertEquals(ReservationStatus.REJECTED,  c2.getStatus()),
+                () -> assertEquals(ReservationStatus.REJECTED,  c3.getStatus()),
+                () -> assertEquals(ReservationStatus.CONFIRMED, c4.getStatus()),
+                () -> assertEquals(ReservationStatus.CONFIRMED, c5.getStatus()),
+                () -> assertEquals(ReservationStatus.CONFIRMED, c6.getStatus())
+        );
+    }
+
+
+    @Test
+    void shouldRejectNullType() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 1));
+
+        assertThrows(NullPointerException.class, () -> service.reserve(null, dec(10, 12), 1));
+    }
+
+    @Test
+    void shouldRejectNullStart() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 1));
+
+        assertThrows(NullPointerException.class, () -> service.reserve(CarType.SUV, null, 1));
+    }
+
+    @Test
+    void shouldRejectStartInThePast() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 1));
+
+        assertThrows(IllegalArgumentException.class, () -> service.reserve(CarType.SUV, at(2026, 12, 1, 9, 59), 1));
+    }
+
+    @Test
+    void shouldAcceptStartExactlyNow() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 1));
+
+        ReservationResult result = service.reserve(CarType.SUV, at(2026, 12, 1, 10, 0), 1);
+
+        assertEquals(ReservationStatus.CONFIRMED, result.getStatus());
+    }
+
 
 
 }
