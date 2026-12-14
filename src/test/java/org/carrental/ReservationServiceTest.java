@@ -1,7 +1,13 @@
 package org.carrental;
 
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
 import java.time.*;
 import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 public class ReservationServiceTest {
 
@@ -18,6 +24,24 @@ public class ReservationServiceTest {
 
     private static ZonedDateTime dec(int day, int hour) {
         return at(2026, 12, day, hour, 0);
+    }
+
+    @Test
+    void shouldConfirmReservationWhenCarIsAvailable() {
+        ReservationService service = serviceWith(Map.of(CarType.SEDAN, 1));
+        ZonedDateTime start = dec(10,12);
+
+        ReservationResult result = service.reserve(CarType.SEDAN, start, 3);
+
+        assertEquals(ReservationStatus.CONFIRMED, result.getStatus());
+
+        Reservation r = result.getReservation();
+        assertNotNull(r);
+        assertNotNull(r.id());
+        assertEquals(CarType.SEDAN, r.type());
+        assertEquals(start.toInstant(), r.start());
+        assertEquals(dec(13, 12).toInstant(), r.end());
+
     }
 
 }
