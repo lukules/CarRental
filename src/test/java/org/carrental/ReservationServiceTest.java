@@ -59,4 +59,14 @@ public class ReservationServiceTest {
         assertNotEquals(first.getReservation().id(), second.getReservation().id());
     }
 
+    @Test
+    void shouldRejectTypeWithZeroCapacity() {
+        ReservationService service = serviceWith(Map.of(CarType.SEDAN, 1));
+
+        ReservationResult result = assertDoesNotThrow(() -> service.reserve(CarType.VAN, dec(10, 12), 1));
+
+        assertEquals(ReservationStatus.REJECTED, result.getStatus());
+        assertNull(result.getReservation());
+    }
+
 }
