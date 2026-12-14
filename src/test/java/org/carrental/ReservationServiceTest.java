@@ -41,7 +41,22 @@ public class ReservationServiceTest {
         assertEquals(CarType.SEDAN, r.type());
         assertEquals(start.toInstant(), r.start());
         assertEquals(dec(13, 12).toInstant(), r.end());
+    }
 
+    @Test
+    void shouldConfirmUpToCapacityAndRejectNext() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 2));
+        ZonedDateTime start = dec(10, 12);
+
+        ReservationResult first = service.reserve(CarType.SUV, start, 2);
+        ReservationResult second = service.reserve(CarType.SUV, start, 2);
+        ReservationResult third = service.reserve(CarType.SUV, start, 2);
+
+        assertEquals(ReservationStatus.CONFIRMED, first.getStatus());
+        assertEquals(ReservationStatus.CONFIRMED, second.getStatus());
+        assertEquals(ReservationStatus.REJECTED, third.getStatus());
+        assertNull(third.getReservation());
+        assertNotEquals(first.getReservation().id(), second.getReservation().id());
     }
 
 }
