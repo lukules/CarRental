@@ -32,6 +32,15 @@ class ReservationTest {
     }
 
     @Test
+    void shouldRejectNullFields() {
+        assertThrows(NullPointerException.class, () -> new Reservation(null, null, null, null));
+        assertThrows(NullPointerException.class, () -> new Reservation(UUID.randomUUID(), CarType.SUV, T10, null));
+        assertThrows(NullPointerException.class, () -> new Reservation(UUID.randomUUID(), CarType.SUV, null, T10));
+        assertThrows(NullPointerException.class, () -> new Reservation(UUID.randomUUID(), null, T10, T12));
+        assertThrows(NullPointerException.class, () -> new Reservation(null, CarType.SUV, T10, T12));
+    }
+
+    @Test
     void shouldRejectZeroLengthReservation() {
         assertThrows(IllegalArgumentException.class, () -> new Reservation(UUID.randomUUID(), CarType.SUV, T10, T10));
     }
@@ -65,8 +74,6 @@ class ReservationTest {
         assertTrue(r.overlaps(T13, T14));
     }
 
-
-
     @Test
     void shouldRejectStartAfterEndDays() {
         assertThrows(IllegalArgumentException.class, () -> new Reservation(UUID.randomUUID(), CarType.SUV, D14, D12));
@@ -95,10 +102,4 @@ class ReservationTest {
         Reservation r = new Reservation(UUID.randomUUID(), CarType.SUV, D12, D16);
         assertTrue(r.overlaps(D12, D16));
     }
-
-
-
-
-
-
 }

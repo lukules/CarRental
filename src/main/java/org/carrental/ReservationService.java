@@ -28,6 +28,10 @@ public final class ReservationService {
         Objects.requireNonNull(type, "Type must not be null");
         Objects.requireNonNull(start, "Start must not be null");
 
+        if (days <= 0) {
+            throw new IllegalArgumentException("Days must be positive");
+        }
+
         Instant from = start.toInstant();
         if (from.isBefore(Instant.now(clock))) {
             throw new IllegalArgumentException("Start must not be in the past");
@@ -70,6 +74,4 @@ public final class ReservationService {
         }
         return true;
     }
-
-
 }
