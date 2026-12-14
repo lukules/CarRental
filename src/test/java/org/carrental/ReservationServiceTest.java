@@ -69,4 +69,15 @@ public class ReservationServiceTest {
         assertNull(result.getReservation());
     }
 
+    @Test
+    void shouldNotBlockSedanWhenSuvsAreFullyBooked() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 1, CarType.SEDAN, 1));
+        ZonedDateTime start = dec(10,12);
+
+        assertEquals(ReservationStatus.CONFIRMED, service.reserve(CarType.SUV, start, 2).getStatus());
+        assertEquals(ReservationStatus.REJECTED, service.reserve(CarType.SUV, start, 2).getStatus());
+
+        assertEquals(ReservationStatus.CONFIRMED, service.reserve(CarType.SEDAN, start, 2).getStatus());
+    }
+
 }
