@@ -115,6 +115,30 @@ public class ReservationServiceTest {
         assertEquals(ReservationStatus.CONFIRMED, c.getStatus());
     }
 
+    @Test
+    void combinedDayReservationCheck() {
+        ReservationService service = serviceWith(Map.of(CarType.SUV, 1));
+
+        // Car is reserved 4-7
+        ReservationResult first = service.reserve(CarType.SUV, dec(4, 12), 3);
+
+        ReservationResult c1 = service.reserve(CarType.SUV, dec(1, 12), 2); // 1-3 A
+        ReservationResult c2 = service.reserve(CarType.SUV, dec(1, 12), 4); // 1-5 NA
+        ReservationResult c3 = service.reserve(CarType.SUV, dec(5, 12), 1); // 5-6 NA
+        ReservationResult c4 = service.reserve(CarType.SUV, dec(5, 12), 3); // 5-8 NA
+        ReservationResult c5 = service.reserve(CarType.SUV, dec(1, 12), 7); // 1-8 NA
+        ReservationResult c6 = service.reserve(CarType.SUV, dec(8, 12), 2); // 8-10 A
+
+        assertEquals(ReservationStatus.CONFIRMED, first.getStatus());
+
+        assertEquals(ReservationStatus.REJECTED, c2.getStatus());
+        assertEquals(ReservationStatus.REJECTED, c3.getStatus());
+        assertEquals(ReservationStatus.REJECTED, c4.getStatus());
+        assertEquals(ReservationStatus.REJECTED, c5.getStatus());
+        assertEquals(ReservationStatus.CONFIRMED, c1.getStatus());
+        assertEquals(ReservationStatus.CONFIRMED, c6.getStatus());
+    }
+
 
 
 }
