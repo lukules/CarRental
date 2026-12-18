@@ -7,7 +7,4 @@ sealed interface Payment {
      record Declined (DeclineReason reason) implements Payment {
         
     }
-
-
-    
 }
