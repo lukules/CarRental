@@ -43,10 +43,10 @@ public final class ReservationService {
         synchronized (locks.get(type)) {
             List<Reservation> existing = reservations.get(type);
             if (!fits(existing, candidate, fleet.capacityOf(type))) {
-                return ReservationResult.rejected("No " + type + " available");
+                return new ReservationResult.Rejected(type, RejectionReason.NO_CAR_AVAILABLE);
             }
             existing.add(candidate);
-            return ReservationResult.confirmed(candidate);
+            return new ReservationResult.Confirmed(candidate);
         }
     }
 
