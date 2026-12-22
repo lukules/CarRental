@@ -26,22 +26,30 @@ public class ReservationServiceTest {
         return at(2026, 12, day, hour, 0);
     }
 
+    private static Reservation assertConfirmed(ReservationResult result) {
+        return assertInstanceOf(ReservationResult.Confirmed.class, result).reservation();
+    }
+
+    private static void assertRejected(ReservationResult result, CarType expectedType) {
+        ReservationResult.Rejected rejected = assertInstanceOf(ReservationResult.Rejected.class, result);
+        assertEquals(expectedType, rejected.type());
+        assertEquals(RejectionReason.NO_CAR_AVAILABLE, rejected.reason());
+    }
+
     @Test
     void shouldConfirmReservationWhenCarIsAvailable() {
         ReservationService service = serviceWith(Map.of(CarType.SEDAN, 1));
-        ZonedDateTime start = dec(10,12);
+        ZonedDateTime start = dec(10, 12);
 
         ReservationResult result = service.reserve(CarType.SEDAN, start, 3);
 
-        assertEquals(ReservationStatus.CONFIRMED, result.getStatus());
-
-        Reservation r = result.getReservation();
-        assertNotNull(r);
+        Reservation r = assertConfirmed(result);
         assertNotNull(r.id());
         assertEquals(CarType.SEDAN, r.type());
         assertEquals(start.toInstant(), r.start());
         assertEquals(dec(13, 12).toInstant(), r.end());
     }
+
 
     @Test
     void shouldConfirmUpToCapacityAndRejectNext() {
@@ -52,11 +60,10 @@ public class ReservationServiceTest {
         ReservationResult second = service.reserve(CarType.SUV, start, 2);
         ReservationResult third = service.reserve(CarType.SUV, start, 2);
 
-        assertEquals(ReservationStatus.CONFIRMED, first.getStatus());
-        assertEquals(ReservationStatus.CONFIRMED, second.getStatus());
-        assertEquals(ReservationStatus.REJECTED, third.getStatus());
-        assertNull(third.getReservation());
-        assertNotEquals(first.getReservation().id(), second.getReservation().id());
+        Reservation r1 = assertConfirmed(first);
+        Reservation r2 = assertConfirmed(second);
+        assertRejected(third, CarType.SUV);
+        assertNotEquals(r1.id(), r2.id());
     }
 
     @Test
@@ -65,8 +72,7 @@ public class ReservationServiceTest {
 
         ReservationResult result = assertDoesNotThrow(() -> service.reserve(CarType.VAN, dec(10, 12), 1));
 
-        assertEquals(ReservationStatus.REJECTED, result.getStatus());
-        assertNull(result.getReservation());
+        assertRejected(result, CarType.VAN);
     }
 
     @Test
@@ -74,10 +80,10 @@ public class ReservationServiceTest {
         ReservationService service = serviceWith(Map.of(CarType.SUV, 1, CarType.SEDAN, 1));
         ZonedDateTime start = dec(10,12);
 
-        assertEquals(ReservationStatus.CONFIRMED, service.reserve(CarType.SUV, start, 2).getStatus());
-        assertEquals(ReservationStatus.REJECTED, service.reserve(CarType.SUV, start, 2).getStatus());
+        assertConfirmed(service.reserve(CarType.SUV, start, 2));
+        assertRejected(service.reserve(CarType.SUV, start, 2), CarType.SUV);
 
-        assertEquals(ReservationStatus.CONFIRMED, service.reserve(CarType.SEDAN, start, 2).getStatus());
+        assertConfirmed(service.reserve(CarType.SEDAN, start, 2));
     }
 
     @Test
@@ -87,8 +93,8 @@ public class ReservationServiceTest {
         ReservationResult first = service.reserve(CarType.SUV, dec(10, 12), 2);
         ReservationResult second = service.reserve(CarType.SUV, dec(12, 12), 2);
 
-        assertEquals(ReservationStatus.CONFIRMED, first.getStatus());
-        assertEquals(ReservationStatus.CONFIRMED, second.getStatus());
+        assertConfirmed(first);
+        assertConfirmed(second);
     }
 
     @Test
@@ -98,8 +104,8 @@ public class ReservationServiceTest {
         ReservationResult first = service.reserve(CarType.SUV, dec(10, 12), 2);
         ReservationResult second = service.reserve(CarType.SUV, dec(12, 11), 2);
 
-        assertEquals(ReservationStatus.CONFIRMED, first.getStatus());
-        assertEquals(ReservationStatus.REJECTED, second.getStatus());
+        assertConfirmed(first);
+        assertRejected(second, CarType.SUV);
     }
 
     @Test
@@ -110,9 +116,9 @@ public class ReservationServiceTest {
         ReservationResult b = service.reserve(CarType.SUV, dec(11, 12), 3);
         ReservationResult c = service.reserve(CarType.SUV, dec(12, 12), 2);
 
-        assertEquals(ReservationStatus.CONFIRMED, a.getStatus());
-        assertEquals(ReservationStatus.REJECTED, b.getStatus());
-        assertEquals(ReservationStatus.CONFIRMED, c.getStatus());
+        assertConfirmed(a);
+        assertRejected(b, CarType.SUV);
+        assertConfirmed(c);
     }
 
     @Test
@@ -129,14 +135,14 @@ public class ReservationServiceTest {
         ReservationResult c5 = service.reserve(CarType.SUV, dec(1, 12), 7); // 1-8 NA
         ReservationResult c6 = service.reserve(CarType.SUV, dec(8, 12), 2); // 8-10 A
 
-        assertEquals(ReservationStatus.CONFIRMED, first.getStatus());
+        assertConfirmed(first);
 
-        assertEquals(ReservationStatus.REJECTED, c2.getStatus());
-        assertEquals(ReservationStatus.REJECTED, c3.getStatus());
-        assertEquals(ReservationStatus.REJECTED, c4.getStatus());
-        assertEquals(ReservationStatus.REJECTED, c5.getStatus());
-        assertEquals(ReservationStatus.CONFIRMED, c1.getStatus());
-        assertEquals(ReservationStatus.CONFIRMED, c6.getStatus());
+        assertRejected(c2, CarType.SUV);
+        assertRejected(c3, CarType.SUV);
+        assertRejected(c4, CarType.SUV);
+        assertRejected(c5, CarType.SUV);
+        assertConfirmed(c1);
+        assertConfirmed(c6);
     }
 
     @Test
@@ -155,14 +161,14 @@ public class ReservationServiceTest {
         ReservationResult c6 = service.reserve(CarType.SUV, dec(9, 12), 1); // 9-10 A
 
         assertAll(
-                () -> assertEquals(ReservationStatus.CONFIRMED, existingA.getStatus()),
-                () -> assertEquals(ReservationStatus.CONFIRMED, existingB.getStatus()),
-                () -> assertEquals(ReservationStatus.REJECTED,  c1.getStatus()),
-                () -> assertEquals(ReservationStatus.REJECTED,  c2.getStatus()),
-                () -> assertEquals(ReservationStatus.REJECTED,  c3.getStatus()),
-                () -> assertEquals(ReservationStatus.CONFIRMED, c4.getStatus()),
-                () -> assertEquals(ReservationStatus.CONFIRMED, c5.getStatus()),
-                () -> assertEquals(ReservationStatus.CONFIRMED, c6.getStatus())
+                () -> assertConfirmed(existingA),
+                () -> assertConfirmed(existingB),
+                () -> assertRejected(c1, CarType.SUV),
+                () -> assertRejected(c2, CarType.SUV),
+                () -> assertRejected(c3, CarType.SUV),
+                () -> assertConfirmed(c4),
+                () -> assertConfirmed(c5),
+                () -> assertConfirmed(c6)
         );
     }
 
@@ -194,7 +200,7 @@ public class ReservationServiceTest {
 
         ReservationResult result = service.reserve(CarType.SUV, at(2026, 12, 1, 10, 0), 1);
 
-        assertEquals(ReservationStatus.CONFIRMED, result.getStatus());
+        assertConfirmed(result);
     }
 
 
